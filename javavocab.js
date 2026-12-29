@@ -37,7 +37,7 @@ const go = (v, extra = {}) => { Object.assign(app, { view: v, confirm: false }, 
 $('home').onclick = () => { if (!user) return; go('decks'); };
 
 function render() {
-  const views = { auth: vAuth, decks: vDecks, deck: vDeck, edit: vEdit, study: vStudy, quizsetup: vQuizSetup, quiz: vQuiz, quizres: vQuizRes };
+  const views = { auth: vAuth, decks: vDecks, deck: vDeck, edit: vEdit, study: vStudy, quizsetup: vQuizSetup, quiz: vQuiz, quizres: vQuizRes, reading: vReading, read: vRead, readadd: vReadAdd, import: vImport };
   views[app.view]($('app'));
 }
 
@@ -49,6 +49,7 @@ function vDecks(el) {
   const have = new Set(decks.map(d => d.src).filter(Boolean));
   const total = STARTER_DECKS.reduce((n, s) => n + s.words.length, 0);
   el.innerHTML = `
+  ${tabs('decks')}${app.notice ? `<p class="msg err">${esc(app.notice)}</p>` : ''}
   <div class="top"><div class="grow"><h2>My decks</h2><p class="lead">Make a deck, type in your own words, save it, then study it with flashcards.</p></div></div>
   <div class="decks">${decks.map(d => { const c = cnt(d); return `<button class="deck" data-id="${d.id}"><b>${esc(d.name)}</b>
     <div class="bar"><i class="g" style="width:${c.n ? c.k / c.n * 100 : 0}%"></i><i class="o" style="width:${c.n ? c.l / c.n * 100 : 0}%"></i></div>
@@ -72,13 +73,19 @@ function vDecks(el) {
   <div class="panel"><h3>TOCFL A1-style practice test</h3><p>Listening and reading questions made from all the starter words. Your results are not saved to your decks.</p>
     <button class="btn p" id="mix">Start practice test</button></div></div>
 
+  <div class="panel"><h3>Import a shared deck</h3><p>A friend sent you a link or a code? Paste it here to add their deck to your account. (Or just open the link.)</p>
+    <textarea id="impt" rows="2" placeholder="Paste a share link or code"></textarea>
+    <div class="row" style="margin-top:8px"><button class="sm" id="impb">Import</button><span class="msg err" id="impm"></span></div></div>
+
   <div class="panel"><h3>Back up your decks</h3><p>Your decks are saved in this browser only. Copy a backup now and then, and paste it back here to restore it on another device.</p>
     <div class="row"><button class="sm" id="bk">Copy backup</button><span class="msg" id="bkm"></span></div>
     <details style="margin-top:10px"><summary style="cursor:pointer;font-size:14px">Restore from a backup</summary>
       <p style="margin-top:8px">This replaces all decks in this browser.</p><textarea id="rs" placeholder="Paste a backup here"></textarea>
       <div class="row" style="margin-top:8px"><button class="sm" id="rsb">Restore</button><span class="msg" id="rsm"></span></div></details></div>`;
 
+  app.notice = null; wireTabs();
   el.querySelectorAll('.deck[data-id]').forEach(b => b.onclick = () => go('deck', { deckId: b.dataset.id, filter: 'all' }));
+  $('impb').onclick = async () => { try { app.imp = await parseCode($('impt').value); go('import'); } catch (e) { $('impm').textContent = e.message; } };
   $('newdeck').onclick = () => go('edit', { draft: { id: null, name: '', rows: Array.from({ length: 10 }, () => ({ zh: '', py: '', en: '', ex: '' })) } });
   el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { addStarter(STARTER_DECKS.find(s => s.id === b.dataset.add)); save(); render(); });
   el.querySelectorAll('[data-addmy]').forEach(b => b.onclick = () => { addStarter(MY_DECKS.find(s => s.id === b.dataset.addmy), ''); save(); render(); });
@@ -110,8 +117,10 @@ function vDeck(el) {
   <div class="row"><button class="btn p" id="sa" ${c.n ? '' : 'disabled'}>Study all cards</button>
     <button class="btn" id="sl" ${c.l ? '' : 'disabled'}>Study "Don't remember" (${c.l})</button>
     <button class="btn" id="tq" ${c.n >= 4 ? '' : 'disabled'} title="${c.n >= 4 ? '' : 'Add at least 4 words'}">TOCFL A1-style quiz</button>
+    <button class="btn" id="shr" ${c.n ? '' : 'disabled'}>Share deck</button>
     <button class="btn" id="ed">Edit deck</button>
     <button class="btn d" id="del">${app.confirm ? 'Click again to delete' : 'Delete'}</button></div>
+  <div id="sharebox"></div>
   <div class="row" style="margin-top:12px"><div class="seg"><button id="d-zh" aria-pressed="${app.dir === 'zh'}">中文 → English</button><button id="d-en" aria-pressed="${app.dir === 'en'}">English → 中文</button></div>
     <label style="font-size:14px;color:var(--muted)"><input type="checkbox" id="sh" ${app.shuffle ? 'checked' : ''}> Shuffle</label></div>
   <div class="chips">${[['all', 'All', c.n], ['learn', "Don't remember", c.l], ['known', 'Remembered', c.k], ['new', 'Not studied', c.n - c.k - c.l]].map(([k, l, n]) => `<button class="chip" data-f="${k}" aria-pressed="${f === k}">${l} (${n})</button>`).join('')}</div>
@@ -119,6 +128,7 @@ function vDeck(el) {
     <span class="act">${w.s === 1 ? '<span class="badge k">Remembered</span>' : w.s === 0 ? '<span class="badge d">Don\'t remember</span>' : ''}
     <button class="sm" data-w="${w.id}" data-s="${w.s === 0 ? 1 : 0}">${w.s === 0 ? 'Remembered' : "Don't remember"}</button></span></div>`).join('') : '<div class="empty">No words here yet.</div>'}`;
   $('back').onclick = () => go('decks');
+  $('shr').onclick = () => openShare(d);
   $('sa').onclick = () => startStudy(d.words.map(w => w.id));
   $('sl').onclick = () => startStudy(d.words.filter(w => w.s === 0).map(w => w.id));
   $('tq').onclick = () => { app.quizDeck = d; go('quizsetup'); };
@@ -229,7 +239,6 @@ function leaveQuiz(){try{speechSynthesis.cancel()}catch(e){}app.quiz=null;if(app
 const parts=w=>{const p=(w.ex||'').split(' | ').map(x=>x.trim());return {zh:p[0]||'',py:p[1]||'',en:p[2]||''}};
 const variants=w=>w.zh.split('/').map(x=>x.trim()).filter(Boolean);
 const blankOf=w=>{const s=parts(w).zh;const v=variants(w).find(x=>s.includes(x));return v?{s,v}:null};
-function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function pick(list,n,bad){const out=[];for(const x of shuf(list)){if(out.length>=n)break;if(bad(x,out))continue;out.push(x)}return out}
 function makeQ(type,w,W){
   const others=W.filter(x=>x.id!==w.id);
@@ -277,10 +286,11 @@ function vQuizSetup(el){
     <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><input type="checkbox" id="qR" ${c.read?'checked':''}><span><b>Reading</b><br><span style="color:var(--muted);font-size:14px">Fill in the blank, read a sentence, or pick the meaning of a word.</span></span></label>
     <label style="font-size:15px">Number of questions <select id="qn" style="font:15px var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin-left:6px">${[10,20,30].map(n=>`<option ${c.n===n?'selected':''}>${n}</option>`).join('')}</select></label>
   </div>
+  <div class="panel" id="voicepanel"></div>
   ${ok?'':'<p class="msg err" style="margin-top:10px">This deck needs at least 4 words to make a quiz.</p>'}
   <div class="row" style="margin-top:14px"><button class="btn p" id="go" ${ok?'':'disabled'}>Start quiz</button><span class="msg err" id="m"></span></div>
   <p class="note">All questions have four choices, A to D. You can go back and change answers until you press Finish. This is practice only, not an official test or score.</p>`;
-  $('back').onclick=leaveQuiz;
+  $('back').onclick=leaveQuiz;fillVoice();
   $('go').onclick=()=>{
     c.listen=$('qL').checked;c.read=$('qR').checked;c.n=+$('qn').value;
     if(!c.listen&&!c.read){$('m').textContent='Choose Listening, Reading, or both.';return}
@@ -391,7 +401,7 @@ async function localAuth(mode, name, pw) {
 function signInLocal(key) {
   const a = getAcc()[key]; user = { uid: a.id, email: a.name };
   try { localStorage.setItem(SES_KEY, key); } catch (e) {}
-  storageKey = KEY + '-' + a.id; loadLocal(); updateHeader(); setStatus('Saved on this device'); go('decks');
+  storageKey = KEY + '-' + a.id; loadLocal(); updateHeader(); setStatus('Saved on this device'); loadRd(); afterLogin();
 }
 function signOutLocal() {
   try { localStorage.removeItem(SES_KEY); } catch (e) {}
@@ -399,7 +409,7 @@ function signOutLocal() {
 }
 function vAuth(el) {
   const mode = app.authMode || 'in', online = !!cloud;
-  el.innerHTML = `<div class="authbox"><h2>${mode === 'in' ? 'Log in' : 'Create an account'}</h2>
+  el.innerHTML = `<div class="authbox"><h2>${mode === 'in' ? 'Log in' : 'Create an account'}</h2>${app.pendingShare ? '<p class="msg ok">A friend shared a deck with you. Log in or create an account and you can add it.</p>' : ''}
   <p class="lead">${mode === 'in' ? 'Log in to get your own decks back.' : 'Pick a username and a password. Your decks will be saved under your account, and they will be here when you come back.'}</p>
   <form id="af"><label>${online ? 'Email' : 'Username'}<input type="${online ? 'email' : 'text'}" id="em" autocomplete="${online ? 'email' : 'username'}" autocapitalize="none" required></label>
   <label>Password<input type="password" id="pw" minlength="${online ? 6 : 4}" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" required></label>
@@ -446,7 +456,225 @@ function boot() {
       if (snap.exists) { decks = JSON.parse(snap.data().decks || '[]'); try { localStorage.setItem(storageKey, JSON.stringify(decks)); } catch (e) {} setStatus('Saved to your account'); }
       else pushCloud(true);
     } catch (e) { setStatus('Offline: showing the copy saved on this device', true); }
-    go('decks');
+    loadRd(); afterLogin();
+  });
+}
+
+/* ========== Chinese voice (listening) ========== */
+const VKEY = 'huayu-voice-v1';
+let vpref = { uri: '', rate: 0.8 };
+try { Object.assign(vpref, JSON.parse(localStorage.getItem(VKEY) || '{}')); } catch (e) {}
+const savePref = () => { try { localStorage.setItem(VKEY, JSON.stringify(vpref)); } catch (e) {} };
+function zhVoices() { try { return speechSynthesis.getVoices().filter(v => /^zh|cmn|chinese|mandarin/i.test(v.lang + ' ' + v.name)); } catch (e) { return []; } }
+function vScore(v) {
+  const s = (v.lang + ' ' + v.name).toLowerCase(); let n = 0;
+  if (/zh[-_]tw|taiwan|hant|hanhan|meijia|yating|zhiwei/.test(s)) n += 100; else if (/zh[-_]cn|cmn[-_]cn|mainland|hans|xiaoxiao|huihui|ting-ting/.test(s)) n += 60; else n += 30;
+  if (/hk|hong kong|cantonese|yue|sinji|tingting-hk/.test(s)) n -= 200;
+  if (/natural|online|neural/.test(s)) n += 30;
+  if (/google|microsoft|apple/.test(s)) n += 5;
+  return n;
+}
+function pickVoice() {
+  const vs = zhVoices();
+  if (vpref.uri) { const f = vs.find(v => v.voiceURI === vpref.uri); if (f) return f; }
+  return vs.slice().sort((a, b) => vScore(b) - vScore(a))[0] || null;
+}
+function mkUtter(text) {
+  const u = new SpeechSynthesisUtterance(text), v = pickVoice();
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
+  u.rate = vpref.rate || 0.8; return u;
+}
+function speak(text) { try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(text)); } catch (e) {} }
+function speakList(list, onend) {
+  try {
+    speechSynthesis.cancel();
+    list.forEach((t, i) => { const u = mkUtter(t); if (i === list.length - 1 && onend) { u.onend = onend; u.onerror = onend; } speechSynthesis.speak(u); });
+  } catch (e) { if (onend) onend(); }
+}
+function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
+function fillVoice() {
+  const el = $('voicepanel'); if (!el) return;
+  const vs = zhVoices().sort((a, b) => vScore(b) - vScore(a)), cur = pickVoice();
+  const rates = [['Slow', 0.6], ['Normal', 0.8], ['Fast', 1]];
+  el.innerHTML = `<h3>Chinese voice</h3>
+  ${vs.length ? `<p>Using: <b>${esc(cur ? cur.name + ' (' + cur.lang + ')' : '')}</b>. Pick a different voice if this one sounds wrong. Taiwan Mandarin (zh-TW) is best.</p>
+    <div class="row"><select id="vsel" class="sel"><option value="">Automatic (best Taiwan voice)</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${vpref.uri === v.voiceURI ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select>
+    <div class="seg">${rates.map(([l, r]) => `<button data-r="${r}" aria-pressed="${Math.abs((vpref.rate || .8) - r) < .01}">${l}</button>`).join('')}</div>
+    <button class="sm" id="vtest">▶ Test voice</button></div>`
+  : `<p class="msg err">No Chinese voice was found on this device, so the sound may be wrong or silent.</p>
+    <p>How to get one: <b>Android</b>: Settings › Text-to-speech › Google › install Chinese (Taiwan). <b>iPhone/iPad</b>: Settings › Accessibility › Spoken Content › Voices › Chinese › Taiwan. <b>Windows</b>: Settings › Time &amp; language › Speech › add Chinese (Traditional, Taiwan). <b>Easiest on a computer:</b> open this page in Microsoft Edge, which has natural Taiwan Mandarin voices. Then reload.</p>
+    <button class="sm" id="vtest">▶ Test voice</button>`}
+  <p class="note">The voice comes from your device, so quality depends on it. A single character with several readings can sound wrong, so sentences and words are the most reliable.</p>`;
+  if ($('vsel')) $('vsel').onchange = e => { vpref.uri = e.target.value; savePref(); fillVoice(); speak('你好，我是學生。'); };
+  el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { vpref.rate = +b.dataset.r; savePref(); fillVoice(); });
+  $('vtest').onclick = () => speak('你好，我是學生。很高興認識你。');
+}
+try { speechSynthesis.addEventListener('voiceschanged', fillVoice); } catch (e) {}
+
+/* ========== Sharing decks ========== */
+const b64u = {
+  enc: bytes => { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+};
+async function gzip(bytes, mode) {
+  const st = new Blob([bytes]).stream().pipeThrough(new (mode === 'c' ? CompressionStream : DecompressionStream)('gzip'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+const STARTER_PREFIX = 'TOCFL A1 · ';
+function isUnchangedStarter(d) {
+  const s = d.src && STARTER_DECKS.find(x => x.id === d.src);
+  return !!s && d.name === STARTER_PREFIX + s.name && d.words.length === s.words.length && d.words.every((w, i) => w.zh === s.words[i][0] && w.py === s.words[i][1] && w.en === s.words[i][2] && (w.ex || '') === (s.words[i][3] || ''));
+}
+async function makeCode(d) {
+  if (isUnchangedStarter(d)) return 's1.' + d.src;
+  const bytes = new TextEncoder().encode(JSON.stringify([d.name, d.words.map(w => [w.zh, w.py || '', w.en || '', w.ex || ''])]));
+  if (typeof CompressionStream !== 'undefined') { try { return 'c1.' + b64u.enc(await gzip(bytes, 'c')); } catch (e) {} }
+  return 'p1.' + b64u.enc(bytes);
+}
+function cleanShared(name, rows) {
+  const t = (x, n) => String(x ?? '').slice(0, n);
+  if (!Array.isArray(rows) || !rows.length) throw new Error('empty');
+  if (rows.length > 2000) throw new Error('That deck is too big (over 2000 words).');
+  const words = rows.map(r => ({ id: uid(), zh: t(r[0], 200), py: t(r[1], 200), en: t(r[2], 300), ex: t(r[3], 500) })).filter(w => w.zh || w.en);
+  if (!words.length) throw new Error('empty');
+  return { name: t(name, 100) || 'Shared deck', words };
+}
+async function parseCode(raw) {
+  let c = String(raw || '').trim();
+  const m = c.match(/share=([^&\s]+)/); if (m) c = decodeURIComponent(m[1]);
+  c = c.replace(/\s+/g, '');
+  const bad = new Error('That code or link does not look right. Ask your friend to share it again.');
+  try {
+    if (c.startsWith('s1.')) {
+      const s = STARTER_DECKS.find(x => x.id === c.slice(3)); if (!s) throw bad;
+      return { name: STARTER_PREFIX + s.name, words: s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })) };
+    }
+    let bytes;
+    if (c.startsWith('c1.')) { if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open that link. Try Chrome, Edge, Safari or Firefox.'); bytes = await gzip(b64u.dec(c.slice(3)), 'd'); }
+    else if (c.startsWith('p1.')) bytes = b64u.dec(c.slice(3));
+    else throw bad;
+    if (bytes.length > 2e6) throw new Error('That deck is too big.');
+    const [name, rows] = JSON.parse(new TextDecoder().decode(bytes));
+    return cleanShared(name, rows);
+  } catch (e) { throw e === bad || /too|older|browser/.test(e.message) ? e : bad; }
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = 0; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+}
+async function openShare(d) {
+  const box = $('sharebox'); if (!box) return;
+  box.innerHTML = '<p class="note">Making your link…</p>';
+  const code = await makeCode(d), link = location.href.split('#')[0] + '#share=' + code;
+  box.innerHTML = `<div class="panel" style="margin-top:12px"><h3>Share “${esc(d.name)}”</h3>
+    <p>Send this link to a friend. When they open it and log in, they can add a copy of this deck to their own account. Your progress is not shared, only the words.</p>
+    <textarea id="slink" readonly rows="3">${esc(link)}</textarea>
+    ${link.length > 8000 ? '<p class="msg err">This link is very long. Some chat apps may cut it off. If so, use “Copy code” or split the deck into smaller decks.</p>' : ''}
+    <div class="row" style="margin-top:8px">${navigator.share ? '<button class="btn p" id="sh1">Share…</button>' : ''}<button class="btn ${navigator.share ? '' : 'p'}" id="sh2">Copy link</button><button class="btn" id="sh3">Copy code</button><span class="msg ok" id="shm"></span></div></div>`;
+  $('slink').onclick = () => $('slink').select();
+  const done = ok => { $('shm').textContent = ok ? 'Copied!' : 'Could not copy. Select the link and copy it by hand.'; };
+  $('sh2').onclick = async () => done(await copyText(link));
+  $('sh3').onclick = async () => done(await copyText(code));
+  if ($('sh1')) $('sh1').onclick = () => navigator.share({ title: 'Huayu Cards deck: ' + d.name, text: 'Here is a Mandarin vocab deck for you:', url: link }).catch(() => {});
+}
+// shared link opened: remember it until the person is logged in
+const hashShare = () => { const m = location.hash.match(/share=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; };
+app.pendingShare = hashShare();
+async function afterLogin() {
+  if (!app.pendingShare) return go('decks');
+  const raw = app.pendingShare; app.pendingShare = null;
+  try { go('import', { imp: await parseCode(raw) }); }
+  catch (e) { app.notice = e.message; go('decks'); }
+  try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+}
+window.addEventListener('hashchange', () => { const s = hashShare(); if (!s) return; app.pendingShare = s; if (user) afterLogin(); else { app.view = 'auth'; render(); } });
+function vImport(el) {
+  const p = app.imp; if (!p) return go('decks');
+  el.innerHTML = `<button class="link" id="back">← Cancel</button>
+  <div class="top"><div class="grow"><h2>Add shared deck</h2><p class="lead">A friend shared this deck with you. Add it to your own decks?</p></div></div>
+  <div class="panel" style="margin-top:0"><h3>${esc(p.name)}</h3><p>${p.words.length} words</p>
+  ${p.words.slice(0, 8).map(w => `<div class="wi"><span class="zh">${esc(w.zh)}</span><span class="m"><div class="py">${esc(w.py)}</div><div class="en">${esc(w.en)}</div></span></div>`).join('')}
+  ${p.words.length > 8 ? `<p class="note">…and ${p.words.length - 8} more.</p>` : ''}
+  <div class="row" style="margin-top:12px"><button class="btn p" id="ok">Add to my decks</button><button class="btn" id="no">Cancel</button></div></div>`;
+  $('back').onclick = $('no').onclick = () => { app.imp = null; go('decks'); };
+  $('ok').onclick = () => { const d = { id: uid(), name: p.name, words: p.words.map(w => ({ ...w, id: uid() })) }; decks.push(d); save(); app.imp = null; go('deck', { deckId: d.id, filter: 'all' }); };
+}
+
+/* ========== Reading passages ========== */
+let rd = { rate: {}, custom: [] };
+const rdKey = () => 'huayu-reading-' + storageKey;
+function loadRd() { try { rd = Object.assign({ rate: {}, custom: [] }, JSON.parse(localStorage.getItem(rdKey()) || '{}')); } catch (e) { rd = { rate: {}, custom: [] }; } }
+const saveRd = () => { try { localStorage.setItem(rdKey(), JSON.stringify(rd)); } catch (e) {} };
+const allReadings = () => rd.custom.concat(typeof READINGS !== 'undefined' ? READINGS : []);
+const DAY = 864e5, RATES = [['Again', 0], ['Hard', 1], ['Good', 3], ['Easy', 7]];
+function rdStatus(id) {
+  const r = rd.rate[id]; if (!r) return ['New', 'n'];
+  if (Date.now() >= r.due) return ['Due', 'd'];
+  const days = Math.ceil((r.due - Date.now()) / DAY); return ['Review in ' + days + 'd', 'k'];
+}
+function tabs(active) {
+  return `<div class="seg tabs"><button id="t-decks" aria-pressed="${active === 'decks'}">Decks</button><button id="t-read" aria-pressed="${active === 'read'}">Reading</button></div>`;
+}
+function wireTabs() { if ($('t-decks')) $('t-decks').onclick = () => go('decks'); if ($('t-read')) $('t-read').onclick = () => { loadRd(); go('reading'); }; }
+function vReading(el) {
+  const list = allReadings();
+  el.innerHTML = `${tabs('read')}
+  <div class="top"><div class="grow"><h2>Reading</h2><p class="lead">Short passages with large text. Tap Translate to see pinyin and English, tap Listen to hear them, then rate how it felt.</p></div></div>
+  <div class="decks">${list.map(r => { const [t, c] = rdStatus(r.id); return `<button class="deck" data-r="${r.id}"><b class="rzh2">${esc(r.title)}</b>
+    <div class="meta">${esc(r.en || '')}${r.level ? ' · ' + esc(r.level) : ''}${r.custom ? ' · yours' : ''}</div><div style="margin-top:8px"><span class="badge ${c}">${t}</span></div></button>`; }).join('')}
+    <button class="deck new" id="addr">+ Add your own paragraph</button></div>
+  ${rd.custom.length ? `<p class="note">Your own paragraphs: ${rd.custom.map(r => `<button class="link2" data-del="${r.id}">${app.rdel === r.id ? 'Click again to delete' : 'Delete'} “${esc(r.title)}”</button>`).join(' · ')}</p>` : ''}`;
+  wireTabs();
+  el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go('read', { rid: b.dataset.r, trans: false, answers: {} }));
+  $('addr').onclick = () => go('readadd');
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (app.rdel !== b.dataset.del) { app.rdel = b.dataset.del; return render(); }
+    rd.custom = rd.custom.filter(r => r.id !== b.dataset.del); delete rd.rate[b.dataset.del]; app.rdel = null; saveRd(); render();
+  });
+}
+function vReadAdd(el) {
+  el.innerHTML = `<button class="link" id="back">← Reading</button>
+  <div class="top"><div class="grow"><h2>Add your own paragraph</h2><p class="lead">Paste any Chinese text, for example from a lesson. Leave a blank line between paragraphs. The English translation is optional.</p></div></div>
+  <div class="panel" style="margin-top:0"><label style="font-size:14px;color:var(--muted)">Title</label><input type="text" id="rt" placeholder="自己做飯" maxlength="60">
+  <label style="font-size:14px;color:var(--muted);display:block;margin-top:10px">Chinese text</label><textarea id="rz" rows="8" placeholder="Paste the Chinese text here"></textarea>
+  <label style="font-size:14px;color:var(--muted);display:block;margin-top:10px">English translation (optional, same paragraphs)</label><textarea id="re" rows="5"></textarea>
+  <p class="note">Pinyin is not made automatically for your own paragraphs. Translate will show your English.</p>
+  <div class="row" style="margin-top:10px"><button class="btn p" id="rs">Save paragraph</button><span class="msg err" id="rm"></span></div></div>`;
+  $('back').onclick = () => go('reading');
+  $('rs').onclick = () => {
+    const title = $('rt').value.trim() || '我的段落', zh = $('rz').value.trim();
+    if (!zh) { $('rm').textContent = 'Paste some Chinese text first.'; return; }
+    const split = s => s.split(/\n\s*\n/).map(x => x.trim().replace(/\s*\n\s*/g, '')).filter(Boolean);
+    const zp = split(zh), ep = split($('re').value);
+    const paras = zp.map((p, i) => { const ss = p.match(/[^。！？!?]+[。！？!?]*/g) || [p]; return ss.map((s, j) => [s.trim(), '', j === 0 ? (ep[i] || '') : '']); });
+    rd.custom.unshift({ id: 'c' + uid(), title, en: 'Your paragraph', custom: true, paras, qs: [] }); saveRd(); go('reading');
+  };
+}
+function vRead(el) {
+  const r = allReadings().find(x => x.id === app.rid); if (!r) return go('reading');
+  const T = app.trans, zhP = r.paras.map(p => p.map(s => s[0]).join(''));
+  const body = r.paras.map((p, i) => `<div class="rpara"><div class="rhead"><button class="sm" data-pl="${i}" aria-label="Listen to paragraph ${i + 1}">🔊 Listen</button></div>` +
+    (T ? p.map(s => `<div class="rsent"><div class="rzh sn" data-t="${esc(s[0])}">${esc(s[0])}</div>${s[1] ? `<div class="rpy">${esc(s[1])}</div>` : ''}${s[2] ? `<div class="ren">${esc(s[2])}</div>` : ''}</div>`).join('')
+       : `<p class="rzh">${p.map(s => `<span class="sn" data-t="${esc(s[0])}">${esc(s[0])}</span>`).join('')}</p>`) + `</div>`).join('');
+  const qz = (r.qs || []).length ? `<div class="panel"><h3>Check your understanding</h3>${r.qs.map((q, qi) => { const a = app.answers[qi];
+    return `<div style="margin-bottom:14px"><div class="rzh3">${esc(q[0])}</div>${T ? `<div class="ren">${esc(q[1])}</div>` : ''}<div style="display:grid;gap:6px;margin-top:6px">${q[2].map((o, oi) => `<button class="opt zhopt" data-q="${qi}" data-o="${oi}" ${a !== undefined ? 'disabled' : ''} style="${a !== undefined && oi === q[3] ? 'border-color:var(--good);background:var(--good-bg)' : a === oi ? 'border-color:var(--bad);background:var(--bad-bg)' : ''}"><span class="t" style="font-size:18px">${esc(o)}</span></button>`).join('')}</div></div>`; }).join('')}</div>` : '';
+  el.innerHTML = `<div class="rbar"><button class="sm" id="rx" aria-label="Close">✕</button><div class="rtitle"><b>${esc(r.title)}</b><span>${esc(r.en || '')}${r.level ? ' · ' + esc(r.level) : ''}</span></div>
+    <button class="sm" id="rtr" aria-pressed="${!!T}">${T ? 'Hide translation' : '文A Translate'}</button></div>
+  <div class="row" style="margin:10px 0"><button class="btn" id="rall">🔊 Listen to all</button><button class="btn" id="rstop">■ Stop</button></div>
+  ${body}${qz}
+  <details class="panel"><summary style="cursor:pointer;font-size:14px">Voice settings</summary><div id="voicepanel" style="margin-top:10px"></div></details>
+  <div class="ratebar"><div class="note" id="rrm" style="margin:0 0 6px;text-align:center">How well did you understand this?</div><div class="rates">${RATES.map(([l, d]) => `<button data-rt="${d}" class="r-${l.toLowerCase()}">${l}<small>${d ? d + 'd' : 'now'}</small></button>`).join('')}</div></div>`;
+  fillVoice();
+  $('rx').onclick = () => { stopSpeak(); go('reading'); };
+  $('rtr').onclick = () => { app.trans = !app.trans; render(); };
+  $('rall').onclick = () => speakList(zhP);
+  $('rstop').onclick = stopSpeak;
+  el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => speak(zhP[+b.dataset.pl]));
+  el.querySelectorAll('.sn').forEach(s => s.onclick = () => speak(s.dataset.t));
+  el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { app.answers[+b.dataset.q] = +b.dataset.o; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => {
+    const d = +b.dataset.rt; rd.rate[r.id] = { r: d, t: Date.now(), due: Date.now() + d * DAY }; saveRd(); stopSpeak(); go('reading');
   });
 }
 

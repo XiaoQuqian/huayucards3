@@ -135,3 +135,38 @@ textarea{min-height:90px;resize:vertical}
 .rv.ok .tg{color:var(--good)}.rv.no .tg{color:var(--bad)}
 .note{color:var(--muted);font-size:13px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.card,.fill{transition:none}}
+
+/* header account area */
+.hdr-r{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;opacity:.9;min-width:0}
+.hdr-r #who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+.hbtn{border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font:500 13px var(--f-body);padding:5px 10px;border-radius:7px;cursor:pointer}
+@media (max-width:560px){.hdr-r #status{display:none}}
+/* login */
+.authbox{max-width:380px;margin:30px auto}
+.authbox form{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.authbox label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.authbox input{font:16px var(--f-body);padding:11px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;width:100%}
+.link2{background:none;border:0;padding:0;color:var(--seal);font:500 14px var(--f-body);cursor:pointer;text-decoration:underline}
+
+/* sharing, voice, reading */
+.sel{font:14px var(--f-body);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.tabs{margin-bottom:16px}
+textarea[readonly]{font-size:13px;word-break:break-all}
+.badge.n{background:var(--soft);color:var(--muted)}
+.rzh2{font:900 20px var(--f-hanzi)}
+.rbar{display:flex;align-items:center;gap:12px;position:sticky;top:53px;background:var(--bg);padding:8px 0;z-index:5;border-bottom:1px solid var(--line)}
+.rtitle{flex:1;min-width:0;display:flex;flex-direction:column}.rtitle b{font:900 20px var(--f-hanzi)}.rtitle span{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.rpara{margin:18px 0 26px}
+.rhead{margin-bottom:6px}
+.rzh{font:500 28px/1.9 var(--f-cjk);margin:0;overflow-wrap:anywhere}
+.rzh.sn,.sn{cursor:pointer}
+.sn:hover{background:var(--soft)}
+.rsent{margin-bottom:14px}
+.rpy{color:var(--seal);font-size:15px;font-weight:500}
+.ren{color:var(--muted);font-size:15px}
+.rzh3{font:500 19px var(--f-cjk)}
+.ratebar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 12px;margin-top:20px}
+.rates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rates button{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 15px var(--f-body);padding:10px 4px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rates button small{font-weight:500;font-size:11px;color:var(--muted)}
+.rates .r-again{color:var(--bad)}.rates .r-good{color:var(--good)}
