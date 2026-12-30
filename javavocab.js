@@ -50,6 +50,7 @@ function vDecks(el) {
   const total = STARTER_DECKS.reduce((n, s) => n + s.words.length, 0);
   el.innerHTML = `
   ${tabs('decks')}${app.notice ? `<p class="msg err">${esc(app.notice)}</p>` : ''}
+  ${todayPanel()}
   <div class="top"><div class="grow"><h2>My decks</h2><p class="lead">Make a deck, type in your own words, save it, then study it with flashcards.</p></div></div>
   <div class="decks">${decks.map(d => { const c = cnt(d); return `<button class="deck" data-id="${d.id}"><b>${esc(d.name)}</b>
     <div class="bar"><i class="g" style="width:${c.n ? c.k / c.n * 100 : 0}%"></i><i class="o" style="width:${c.n ? c.l / c.n * 100 : 0}%"></i></div>
@@ -83,7 +84,7 @@ function vDecks(el) {
       <p style="margin-top:8px">This replaces all decks in this browser.</p><textarea id="rs" placeholder="Paste a backup here"></textarea>
       <div class="row" style="margin-top:8px"><button class="sm" id="rsb">Restore</button><span class="msg" id="rsm"></span></div></details></div>`;
 
-  app.notice = null; wireTabs();
+  app.notice = null; wireTabs(); wireToday();
   el.querySelectorAll('.deck[data-id]').forEach(b => b.onclick = () => go('deck', { deckId: b.dataset.id, filter: 'all' }));
   $('impb').onclick = async () => { try { app.imp = await parseCode($('impt').value); go('import'); } catch (e) { $('impm').textContent = e.message; } };
   $('newdeck').onclick = () => go('edit', { draft: { id: null, name: '', rows: Array.from({ length: 10 }, () => ({ zh: '', py: '', en: '', ex: '' })) } });
@@ -117,6 +118,7 @@ function vDeck(el) {
   <div class="row"><button class="btn p" id="sa" ${c.n ? '' : 'disabled'}>Study all cards</button>
     <button class="btn" id="sl" ${c.l ? '' : 'disabled'}>Study "Don't remember" (${c.l})</button>
     <button class="btn" id="tq" ${c.n >= 4 ? '' : 'disabled'} title="${c.n >= 4 ? '' : 'Add at least 4 words'}">TOCFL A1-style quiz</button>
+    <button class="btn" id="rdg" ${c.n >= 4 ? '' : 'disabled'} title="${c.n >= 4 ? '' : 'Add at least 4 words'}">Reading practice</button>
     <button class="btn" id="shr" ${c.n ? '' : 'disabled'}>Share deck</button>
     <button class="btn" id="ed">Edit deck</button>
     <button class="btn d" id="del">${app.confirm ? 'Click again to delete' : 'Delete'}</button></div>
@@ -128,6 +130,7 @@ function vDeck(el) {
     <span class="act">${w.s === 1 ? '<span class="badge k">Remembered</span>' : w.s === 0 ? '<span class="badge d">Don\'t remember</span>' : ''}
     <button class="sm" data-w="${w.id}" data-s="${w.s === 0 ? 1 : 0}">${w.s === 0 ? 'Remembered' : "Don't remember"}</button></span></div>`).join('') : '<div class="empty">No words here yet.</div>'}`;
   $('back').onclick = () => go('decks');
+  $('rdg').onclick = () => { const g = genDeckReading(d); if (!g) { $('sharebox').innerHTML = '<p class="msg err">Add a few more words (with example sentences if you can) to make a reading.</p>'; return; } app.genR = g; go('read', { rid: '__deck', trans: false, answers: {}, readFrom: d.id }); };
   $('shr').onclick = () => openShare(d);
   $('sa').onclick = () => startStudy(d.words.map(w => w.id));
   $('sl').onclick = () => startStudy(d.words.filter(w => w.s === 0).map(w => w.id));
@@ -224,7 +227,7 @@ function vStudy(el) {
 function flip() { const s = app.session; if (!s) return; s.flipped = !s.flipped; $('card').classList.toggle('flip', s.flipped); }
 function mark(ok) {
   const s = app.session, d = deckOf(app.deckId); if (!s || s.idx >= s.ids.length) return;
-  const w = d.words.find(x => x.id === s.ids[s.idx]); w.s = ok ? 1 : 0; (ok ? s.rem : s.miss).push(w.id);
+  const w = d.words.find(x => x.id === s.ids[s.idx]); w.s = ok ? 1 : 0; bump(); (ok ? s.rem : s.miss).push(w.id);
   s.idx++; s.flipped = false; save(); render();
 }
 document.addEventListener('keydown', e => {
@@ -460,6 +463,57 @@ function boot() {
   });
 }
 
+/* ========== Extras: theme, daily word, streak, confetti ========== */
+(function () {   // little icon in the browser tab
+  try { const l = document.createElement('link'); l.rel = 'icon'; l.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#B3261E"/><text x="32" y="47" font-size="40" font-family="serif" font-weight="900" text-anchor="middle" fill="#fff">華</text></svg>'); document.head.appendChild(l); } catch (e) {}
+})();
+const THEME_KEY = 'huayu-theme-v1';
+function applyTheme(t) { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+function curTheme() { return document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); }
+(function () {
+  try { applyTheme(localStorage.getItem(THEME_KEY)); } catch (e) {}
+  const r = document.querySelector('.hdr-r'); if (!r) return;
+  const b = document.createElement('button'); b.className = 'hbtn'; b.id = 'themebtn'; b.setAttribute('aria-label', 'Switch light or dark mode');
+  const paint = () => { b.textContent = curTheme() === 'dark' ? '☀' : '🌙'; };
+  b.onclick = () => { const n = curTheme() === 'dark' ? 'light' : 'dark'; applyTheme(n); try { localStorage.setItem(THEME_KEY, n); } catch (e) {} paint(); };
+  paint(); r.insertBefore(b, r.firstChild);
+})();
+const dayStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const streakKey = () => 'huayu-streak-' + storageKey;
+function getStreak() { const z = { last: '', n: 0, c: 0, total: 0 }; try { return Object.assign(z, JSON.parse(localStorage.getItem(streakKey()) || '{}')); } catch (e) { return z; } }
+function bump(k = 1) {      // call when the person studies something
+  const s = getStreak(), t = dayStr(new Date());
+  if (s.last !== t) { const y = new Date(); y.setDate(y.getDate() - 1); s.n = s.last === dayStr(y) ? s.n + 1 : 1; s.last = t; s.c = 0; }
+  s.c += k; s.total += k; try { localStorage.setItem(streakKey(), JSON.stringify(s)); } catch (e) {}
+}
+const PHRASES = [['加油！', 'Jiāyóu!', 'Keep going!'], ['慢慢來，比較快。', 'Mànmàn lái, bǐjiào kuài.', 'Slow and steady is faster.'], ['有志者事竟成。', 'Yǒu zhì zhě shì jìng chéng.', 'Where there is a will, there is a way.'],
+  ['每天進步一點點。', 'Měitiān jìnbù yìdiǎndiǎn.', 'Improve a little every day.'], ['學無止境。', 'Xué wú zhǐjìng.', 'Learning has no end.'], ['熟能生巧。', 'Shú néng shēng qiǎo.', 'Practice makes perfect.'],
+  ['千里之行，始於足下。', 'Qiān lǐ zhī xíng, shǐ yú zúxià.', 'A journey of a thousand miles begins with a single step.']];
+function todayWord() {
+  const mine = decks.flatMap(d => d.words).filter(w => w.zh && w.en);
+  const pool = mine.length >= 5 ? mine.map(w => [w.zh, w.py, w.en, w.ex]) : STARTER_DECKS.flatMap(s => s.words);
+  const t = new Date(), n = t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate();
+  return { w: pool[n % pool.length], p: PHRASES[n % PHRASES.length] };
+}
+function todayPanel() {
+  const { w, p } = todayWord(), s = getStreak(), y = new Date(); y.setDate(y.getDate() - 1);
+  const live = s.last === dayStr(new Date()) || s.last === dayStr(y), n = live ? s.n : 0, today = s.last === dayStr(new Date()) ? s.c : 0;
+  const ex = (w[3] || '').split('|').map(x => x.trim());
+  return `<div class="today"><div class="tw"><span class="tl">Word of the day</span><div class="tzh">${esc(w[0])}</div><div class="tpy">${esc(w[1])}</div><div class="ten">${esc(w[2])}</div>${ex[0] ? `<div class="tex">${esc(ex[0])}${ex[2] ? ' · ' + esc(ex[2]) : ''}</div>` : ''}
+    <button class="sm" id="wotd" data-t="${esc(ex[0] || w[0])}" style="margin-top:8px">🔊 Listen</button></div>
+    <div class="tr"><div class="streak"><b>🔥 ${n}</b><span>day streak</span></div><div class="streak"><b>${today}</b><span>cards today</span></div><div class="streak"><b>${s.total}</b><span>all time</span></div></div>
+    <div class="phr"><span class="pz">${esc(p[0])}</span> <span class="pp">${esc(p[1])}</span> <span class="pe">${esc(p[2])}</span></div></div>`;
+}
+function wireToday() { const b = $('wotd'); if (b) b.onclick = () => speak(b.dataset.t); }
+function confetti() {
+  try {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 40; i++) { const s = document.createElement('span'); s.textContent = ['🎉', '✨', '🌸', '🧧', '⭐'][i % 5]; s.style.left = Math.random() * 100 + '%'; s.style.animationDelay = Math.random() * .8 + 's'; s.style.fontSize = 16 + Math.random() * 14 + 'px'; box.appendChild(s); }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3500);
+  } catch (e) {}
+}
+
 /* ========== Chinese voice (listening) ========== */
 const VKEY = 'huayu-voice-v1';
 let vpref = { uri: '', rate: 0.8 };
@@ -602,6 +656,44 @@ function vImport(el) {
 }
 
 /* ========== Reading passages ========== */
+/* ========== Reading practice made from a deck ========== */
+function genDeckReading(d) {
+  const W = d.words.filter(w => w.zh && w.en);
+  if (W.length < 4) return null;
+  const parse = w => { const p = (w.ex || '').split('|').map(x => x.trim()); return { zh: p[0] || '', py: p[1] || '', en: p[2] || '' }; };
+  const withEx = shuf(W.filter(w => parse(w).zh.length >= 2)), noEx = shuf(W.filter(w => parse(w).zh.length < 2));
+  const MAXS = 8, items = [];
+  withEx.slice(0, MAXS).forEach(w => { const e = parse(w); items.push({ w, zh: e.zh, py: e.py, en: e.en, real: true }); });
+  let filled = 0;
+  while (items.length < Math.min(MAXS, 6) && noEx.length) {                    // not enough examples: simple sentences from the word itself
+    const w = noEx.shift(); filled++;
+    items.push({ w, zh: `我學了一個新詞：「${w.zh}」。`, py: w.py ? `Wǒ xué le yí ge xīn cí: “${w.py}”.` : '', en: `I learned a new word: “${w.zh}”, which means “${w.en}”.`, real: false });
+  }
+  if (items.length < 3) return null;
+  const order = shuf(items), paras = [];
+  for (let i = 0; i < order.length; i += 3) paras.push(order.slice(i, i + 3).map(x => [x.zh, x.py, x.en]));
+  if (paras.length > 1 && paras[paras.length - 1].length === 1) paras[paras.length - 2].push(paras.pop()[0]);
+  // questions
+  const pool = [], ens = [...new Set(W.map(w => parse(w).en).filter(Boolean))];
+  const opts = (right, others, n = 3) => { const o = shuf([...new Set(others.filter(x => x && x !== right))]).slice(0, n); if (o.length < n) return null; const all = shuf([right, ...o]); return [all, all.indexOf(right)]; };
+  items.forEach(it => {
+    if (it.real && it.en) {
+      const r = opts(it.en, ens.filter(e => e !== it.en)); if (r) pool.push({ t: 'a', q: [`這句話是什麼意思？ 「${it.zh}」`, 'What does this sentence mean?', r[0], r[1]] });
+    }
+    if (it.real && it.zh.includes(it.w.zh) && it.w.zh.length <= 6) {
+      const r = opts(it.w.zh, W.map(x => x.zh).filter(z => !it.zh.includes(z))); if (r) pool.push({ t: 'c', q: [`請選出正確的詞： ${it.zh.replace(it.w.zh, '＿＿＿')}`, 'Choose the word that fits the blank.', r[0], r[1]] });
+    }
+    const m = opts(it.w.en, W.map(x => x.en)); if (m) pool.push({ t: 'b', q: [`文章裡的「${it.w.zh}」是什麼意思？`, `In the passage, what does “${it.w.zh}” mean?`, m[0], m[1]] });
+    const z = opts(it.w.zh, W.map(x => x.zh)); if (z) pool.push({ t: 'd', q: [`哪一個詞的意思是「${it.w.en}」？`, `Which word means “${it.w.en}”?`, z[0], z[1]] });
+  });
+  // mix the question types and keep at most 10
+  const by = { a: shuf(pool.filter(p => p.t === 'a')), c: shuf(pool.filter(p => p.t === 'c')), b: shuf(pool.filter(p => p.t === 'b')), d: shuf(pool.filter(p => p.t === 'd')) };
+  const qs = [];
+  while (qs.length < 10 && (by.a.length || by.c.length || by.b.length || by.d.length)) for (const k of ['a', 'c', 'b', 'd']) if (by[k].length && qs.length < 10) qs.push(by[k].shift().q);
+  return { id: '__deck', gen: true, title: d.name, en: 'Reading practice · made from your deck', paras, qs,
+    note: filled ? 'Some words in this deck have no example sentence, so a simple sentence was made for them. Add an example sentence to each word to get a more natural reading.' : '' };
+}
+
 let rd = { rate: {}, custom: [] };
 const rdKey = () => 'huayu-reading-' + storageKey;
 function loadRd() { try { rd = Object.assign({ rate: {}, custom: [] }, JSON.parse(localStorage.getItem(rdKey()) || '{}')); } catch (e) { rd = { rate: {}, custom: [] }; } }
@@ -652,29 +744,37 @@ function vReadAdd(el) {
   };
 }
 function vRead(el) {
-  const r = allReadings().find(x => x.id === app.rid); if (!r) return go('reading');
+  const r = app.rid === '__deck' ? app.genR : allReadings().find(x => x.id === app.rid); if (!r) return go('reading');
   const T = app.trans, zhP = r.paras.map(p => p.map(s => s[0]).join(''));
   const body = r.paras.map((p, i) => `<div class="rpara"><div class="rhead"><button class="sm" data-pl="${i}" aria-label="Listen to paragraph ${i + 1}">🔊 Listen</button></div>` +
     (T ? p.map(s => `<div class="rsent"><div class="rzh sn" data-t="${esc(s[0])}">${esc(s[0])}</div>${s[1] ? `<div class="rpy">${esc(s[1])}</div>` : ''}${s[2] ? `<div class="ren">${esc(s[2])}</div>` : ''}</div>`).join('')
        : `<p class="rzh">${p.map(s => `<span class="sn" data-t="${esc(s[0])}">${esc(s[0])}</span>`).join('')}</p>`) + `</div>`).join('');
-  const qz = (r.qs || []).length ? `<div class="panel"><h3>Check your understanding</h3>${r.qs.map((q, qi) => { const a = app.answers[qi];
-    return `<div style="margin-bottom:14px"><div class="rzh3">${esc(q[0])}</div>${T ? `<div class="ren">${esc(q[1])}</div>` : ''}<div style="display:grid;gap:6px;margin-top:6px">${q[2].map((o, oi) => `<button class="opt zhopt" data-q="${qi}" data-o="${oi}" ${a !== undefined ? 'disabled' : ''} style="${a !== undefined && oi === q[3] ? 'border-color:var(--good);background:var(--good-bg)' : a === oi ? 'border-color:var(--bad);background:var(--bad-bg)' : ''}"><span class="t" style="font-size:18px">${esc(o)}</span></button>`).join('')}</div></div>`; }).join('')}</div>` : '';
+  const nq = (r.qs || []).length, na = Object.keys(app.answers).length;
+  const score = (r.qs || []).filter((q, i) => app.answers[i] === q[3]).length;
+  const qz = nq ? `<div class="panel" id="rquiz"><h3>Check your understanding</h3>${r.qs.map((q, qi) => { const a = app.answers[qi], done = a !== undefined;
+    return `<div class="rq"><div class="rzh3">${qi + 1}. ${esc(q[0])}</div>${T || r.gen ? `<div class="ren">${esc(q[1])}</div>` : ''}<div style="display:grid;gap:6px;margin-top:6px">${q[2].map((o, oi) => `<button class="opt zhopt" data-q="${qi}" data-o="${oi}" ${done ? 'disabled' : ''} style="${done && oi === q[3] ? 'border-color:var(--good);background:var(--good-bg);opacity:1' : done && a === oi ? 'border-color:var(--bad);background:var(--bad-bg);opacity:1' : ''}"><span class="l">${'ABCD'[oi]}</span><span class="t" style="font-size:18px">${esc(o)}</span>${done && oi === q[3] ? '<b style="margin-left:auto;color:var(--good)">✓</b>' : done && a === oi ? '<b style="margin-left:auto;color:var(--bad)">✗</b>' : ''}</button>`).join('')}</div>
+      ${done ? (a === q[3] ? '<p class="fb ok">✓ Correct!</p>' : `<p class="fb no">✗ Not quite. The correct answer is <b>${'ABCD'[q[3]]}. ${esc(q[2][q[3]])}</b>.</p>`) : ''}</div>`; }).join('')}
+    ${na === nq ? `<div class="fbtotal"><b>You got ${score} out of ${nq} correct.</b> ${score === nq ? 'Perfect! 太棒了！' : score >= nq / 2 ? 'Good job! Read it again and try for a perfect score.' : 'Keep going. Read the passage once more and try again.'}<div class="row" style="margin-top:8px"><button class="sm" id="rretry">Try the questions again</button></div></div>` : `<p class="note">${na} of ${nq} answered. Pick an answer to see if it is right.</p>`}</div>` : '';
   el.innerHTML = `<div class="rbar"><button class="sm" id="rx" aria-label="Close">✕</button><div class="rtitle"><b>${esc(r.title)}</b><span>${esc(r.en || '')}${r.level ? ' · ' + esc(r.level) : ''}</span></div>
     <button class="sm" id="rtr" aria-pressed="${!!T}">${T ? 'Hide translation' : '文A Translate'}</button></div>
   <div class="row" style="margin:10px 0"><button class="btn" id="rall">🔊 Listen to all</button><button class="btn" id="rstop">■ Stop</button></div>
-  ${body}${qz}
+  ${body}${r.note ? `<p class="note">${esc(r.note)}</p>` : ''}${qz}
   <details class="panel"><summary style="cursor:pointer;font-size:14px">Voice settings</summary><div id="voicepanel" style="margin-top:10px"></div></details>
-  <div class="ratebar"><div class="note" id="rrm" style="margin:0 0 6px;text-align:center">How well did you understand this?</div><div class="rates">${RATES.map(([l, d]) => `<button data-rt="${d}" class="r-${l.toLowerCase()}">${l}<small>${d ? d + 'd' : 'now'}</small></button>`).join('')}</div></div>`;
+  <div class="ratebar">${r.gen ? `<div class="row" style="justify-content:center"><button class="btn p" id="rnew">New passage</button><button class="btn" id="rbk">Back to deck</button></div>` : `<div class="note" id="rrm" style="margin:0 0 6px;text-align:center">How well did you understand this?</div><div class="rates">${RATES.map(([l, d]) => `<button data-rt="${d}" class="r-${l.toLowerCase()}">${l}<small>${d ? d + 'd' : 'now'}</small></button>`).join('')}</div>`}</div>`;
   fillVoice();
-  $('rx').onclick = () => { stopSpeak(); go('reading'); };
+  const backDeck = () => { stopSpeak(); go('deck', { deckId: app.readFrom, filter: 'all' }); };
+  $('rx').onclick = () => { if (r.gen) return backDeck(); stopSpeak(); go('reading'); };
+  if ($('rbk')) $('rbk').onclick = backDeck;
+  if ($('rnew')) $('rnew').onclick = () => { stopSpeak(); app.genR = genDeckReading(deckOf(app.readFrom)) || app.genR; app.answers = {}; render(); window.scrollTo(0, 0); };
   $('rtr').onclick = () => { app.trans = !app.trans; render(); };
   $('rall').onclick = () => speakList(zhP);
   $('rstop').onclick = stopSpeak;
   el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => speak(zhP[+b.dataset.pl]));
   el.querySelectorAll('.sn').forEach(s => s.onclick = () => speak(s.dataset.t));
-  el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { app.answers[+b.dataset.q] = +b.dataset.o; const y = window.scrollY; render(); window.scrollTo(0, y); });
+  el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { app.answers[+b.dataset.q] = +b.dataset.o; bump(); const done = Object.keys(app.answers).length === nq && r.qs.every((q, i) => app.answers[i] === q[3]); const y = window.scrollY; render(); window.scrollTo(0, y); if (done) confetti(); });
+  if ($('rretry')) $('rretry').onclick = () => { app.answers = {}; render(); $('rquiz').scrollIntoView(); };
   el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => {
-    const d = +b.dataset.rt; rd.rate[r.id] = { r: d, t: Date.now(), due: Date.now() + d * DAY }; saveRd(); stopSpeak(); go('reading');
+    const d = +b.dataset.rt; rd.rate[r.id] = { r: d, t: Date.now(), due: Date.now() + d * DAY }; saveRd(); bump(3); stopSpeak(); go('reading');
   });
 }
 
