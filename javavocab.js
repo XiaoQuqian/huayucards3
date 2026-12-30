@@ -74,6 +74,12 @@ function vDecks(el) {
   <div class="panel"><h3>TOCFL A1-style practice test</h3><p>Listening and reading questions made from all the starter words. Your results are not saved to your decks.</p>
     <button class="btn p" id="mix">Start practice test</button></div></div>
 
+  <div class="panel"><h3>Use it as an app</h3><p>You can add Huayu Cards to your phone like a normal app. It also works without internet after you have opened it once.</p>
+    <details><summary style="cursor:pointer;font-size:14px">How to install</summary>
+    <p style="margin-top:8px"><b>Android (Chrome):</b> tap the ⋮ menu, then “Install app” or “Add to Home screen”. You may also see an “Install app” button at the top of this page.</p>
+    <p><b>iPhone / iPad (Safari):</b> tap the Share button, then “Add to Home Screen”.</p>
+    <p><b>Computer (Chrome or Edge):</b> click the install icon at the right end of the address bar.</p></details></div>
+
   <div class="panel"><h3>Import a shared deck</h3><p>A friend sent you a link or a code? Paste it here to add their deck to your account. (Or just open the link.)</p>
     <textarea id="impt" rows="2" placeholder="Paste a share link or code"></textarea>
     <div class="row" style="margin-top:8px"><button class="sm" id="impb">Import</button><span class="msg err" id="impm"></span></div></div>
@@ -777,5 +783,26 @@ function vRead(el) {
     const d = +b.dataset.rt; rd.rate[r.id] = { r: d, t: Date.now(), due: Date.now() + d * DAY }; saveRd(); bump(3); stopSpeak(); go('reading');
   });
 }
+
+
+/* ========== Install as an app + offline ========== */
+(function () {
+  try {
+    const head = document.head, add = (tag, attrs) => { const n = document.createElement(tag); Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k])); head.appendChild(n); };
+    if (!document.querySelector('link[rel="manifest"]')) add('link', { rel: 'manifest', href: 'manifest.webmanifest' });
+    if (!document.querySelector('meta[name="theme-color"]')) add('meta', { name: 'theme-color', content: '#12303D' });
+    if (!document.querySelector('link[rel="apple-touch-icon"]')) add('link', { rel: 'apple-touch-icon', href: 'apple-touch-icon.png' });
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  } catch (e) {}
+  let ev = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); ev = e;
+    const r = document.querySelector('.hdr-r'); if (!r || $('installbtn')) return;
+    const b = document.createElement('button'); b.className = 'hbtn'; b.id = 'installbtn'; b.textContent = 'Install app';
+    b.onclick = () => { ev.prompt(); ev.userChoice.finally(() => { ev = null; b.remove(); }); };
+    r.insertBefore(b, r.firstChild);
+  });
+  window.addEventListener('appinstalled', () => { const b = $('installbtn'); if (b) b.remove(); });
+})();
 
 boot();
