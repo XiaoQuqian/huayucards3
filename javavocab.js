@@ -42,12 +42,15 @@ function render() {
 }
 
 /* ---------- home: my decks + starter decks ---------- */
+const lvlList = () => [{ key: 'Novice 1', prefix: 'TOCFL A1 · ', decks: STARTER_DECKS, note: 'the beginner (Novice 1, A1) level' }]
+  .concat(typeof LEVEL_DECKS !== 'undefined' ? LEVEL_DECKS.map(l => ({ key: l.level, prefix: l.level + ' · ', decks: l.decks, note: l.level === 'Novice 2' ? 'the Novice 2 level (after Novice 1)' : 'the Level 1 level (after Novice 2)' })) : []);
+const allStarters = () => lvlList().flatMap(l => l.decks.map(d => Object.assign({}, d, { prefix: l.prefix })));
 function addStarter(s, prefix = 'TOCFL A1 · ') {
   decks.push({ id: uid(), name: prefix + s.name, src: s.id, words: s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })) });
 }
 function vDecks(el) {
   const have = new Set(decks.map(d => d.src).filter(Boolean));
-  const total = STARTER_DECKS.reduce((n, s) => n + s.words.length, 0);
+  const lv = lvlList(), cur = lv.find(l => l.key === app.lvl) || lv[0], total = cur.decks.reduce((n, s) => n + s.words.length, 0);
   el.innerHTML = `
   ${tabs('decks')}${app.notice ? `<p class="msg err">${esc(app.notice)}</p>` : ''}
   ${todayPanel()}
@@ -64,14 +67,15 @@ function vDecks(el) {
     <div class="row" style="justify-content:space-between"><span class="meta">${s.words.length} words</span>
     <button class="sm" data-addmy="${s.id}" ${have.has(s.id) ? 'disabled' : ''}>${have.has(s.id) ? 'Added' : 'Add to my decks'}</button></div></div>`).join('')}</div></div>` : ''}
 
-  <div class="section"><div class="top"><div class="grow"><h2>TOCFL A1 starter decks</h2>
-    <p class="lead">${total} common beginner words in ${STARTER_DECKS.length} topics, with example sentences. Add the topics you want to your decks. These are based on the beginner (Novice 1, A1) level and are not the official word list.</p></div>
-    <button class="btn" id="addall" ${STARTER_DECKS.every(s => have.has(s.id)) ? 'disabled' : ''}>Add all topics</button></div>
-  <div class="decks">${STARTER_DECKS.map(s => `<div class="deck st"><div><b>${esc(s.name)}</b><div class="desc">${esc(s.desc)}</div></div>
+  <div class="section"><div class="top"><div class="grow"><h2>Starter decks</h2>
+    <p class="lead">Pick a level, then add the topics you want to your decks. Each word has an example sentence. These are based on ${cur.note} and are not the official word list.</p></div></div>
+    <div class="chips" style="margin-top:0">${lv.map(l => `<button class="chip" data-lvl="${esc(l.key)}" aria-pressed="${l.key === cur.key}">${esc(l.key)} (${l.decks.reduce((n, s) => n + s.words.length, 0)} words)</button>`).join('')}</div>
+    <div class="row" style="margin:6px 0 12px"><span class="meta">${total} words in ${cur.decks.length} topics</span><button class="btn" id="addall" ${cur.decks.every(s => have.has(s.id)) ? 'disabled' : ''}>Add all topics</button></div>
+  <div class="decks">${cur.decks.map(s => `<div class="deck st"><div><b>${esc(s.name)}</b><div class="desc">${esc(s.desc)}</div></div>
     <div class="eg">${s.words.slice(0, 4).map(w => esc(w[0])).join(' · ')}</div>
     <div class="row" style="justify-content:space-between"><span class="meta">${s.words.length} words</span>
     <button class="sm" data-add="${s.id}" ${have.has(s.id) ? 'disabled' : ''}>${have.has(s.id) ? 'Added' : 'Add to my decks'}</button></div></div>`).join('')}</div>
-  <div class="panel"><h3>TOCFL A1-style practice test</h3><p>Listening and reading questions made from all the starter words. Your results are not saved to your decks.</p>
+  <div class="panel"><h3>TOCFL-style practice test</h3><p>Listening and reading questions made from all the words in the level you picked above. Your results are not saved to your decks.</p>
     <button class="btn p" id="mix">Start practice test</button></div></div>
 
   <div class="panel"><h3>Use it as an app</h3><p>You can add Huayu Cards to your phone like a normal app. It also works without internet after you have opened it once.</p>
@@ -94,12 +98,13 @@ function vDecks(el) {
   el.querySelectorAll('.deck[data-id]').forEach(b => b.onclick = () => go('deck', { deckId: b.dataset.id, filter: 'all' }));
   $('impb').onclick = async () => { try { app.imp = await parseCode($('impt').value); go('import'); } catch (e) { $('impm').textContent = e.message; } };
   $('newdeck').onclick = () => go('edit', { draft: { id: null, name: '', rows: Array.from({ length: 10 }, () => ({ zh: '', py: '', en: '', ex: '' })) } });
-  el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { addStarter(STARTER_DECKS.find(s => s.id === b.dataset.add)); save(); render(); });
+  el.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { app.lvl = b.dataset.lvl; render(); });
+  el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const x = allStarters().find(s => s.id === b.dataset.add); addStarter(x, x.prefix); save(); render(); });
   el.querySelectorAll('[data-addmy]').forEach(b => b.onclick = () => { addStarter(MY_DECKS.find(s => s.id === b.dataset.addmy), ''); save(); render(); });
-  $('addall').onclick = () => { STARTER_DECKS.filter(s => !have.has(s.id)).forEach(addStarter); save(); render(); };
+  $('addall').onclick = () => { cur.decks.filter(s => !have.has(s.id)).forEach(x => addStarter(x, cur.prefix)); save(); render(); };
   $('mix').onclick = () => {
-    const words = STARTER_DECKS.flatMap(s => s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })));
-    app.quizDeck = { id: '__mix', name: 'TOCFL A1 (all topics)', words };
+    const words = cur.decks.flatMap(s => s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })));
+    app.quizDeck = { id: '__mix', name: cur.key + ' (all topics)', words };
     go('quizsetup');
   };
   $('bk').onclick = async () => {
@@ -497,7 +502,7 @@ const PHRASES = [['加油！', 'Jiāyóu!', 'Keep going!'], ['慢慢來，比較
   ['千里之行，始於足下。', 'Qiān lǐ zhī xíng, shǐ yú zúxià.', 'A journey of a thousand miles begins with a single step.']];
 function todayWord() {
   const mine = decks.flatMap(d => d.words).filter(w => w.zh && w.en);
-  const pool = mine.length >= 5 ? mine.map(w => [w.zh, w.py, w.en, w.ex]) : STARTER_DECKS.flatMap(s => s.words);
+  const pool = mine.length >= 5 ? mine.map(w => [w.zh, w.py, w.en, w.ex]) : allStarters().flatMap(s => s.words);
   const t = new Date(), n = t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate();
   return { w: pool[n % pool.length], p: PHRASES[n % PHRASES.length] };
 }
@@ -582,8 +587,8 @@ async function gzip(bytes, mode) {
 }
 const STARTER_PREFIX = 'TOCFL A1 · ';
 function isUnchangedStarter(d) {
-  const s = d.src && STARTER_DECKS.find(x => x.id === d.src);
-  return !!s && d.name === STARTER_PREFIX + s.name && d.words.length === s.words.length && d.words.every((w, i) => w.zh === s.words[i][0] && w.py === s.words[i][1] && w.en === s.words[i][2] && (w.ex || '') === (s.words[i][3] || ''));
+  const s = d.src && allStarters().find(x => x.id === d.src);
+  return !!s && d.name === s.prefix + s.name && d.words.length === s.words.length && d.words.every((w, i) => w.zh === s.words[i][0] && w.py === s.words[i][1] && w.en === s.words[i][2] && (w.ex || '') === (s.words[i][3] || ''));
 }
 async function makeCode(d) {
   if (isUnchangedStarter(d)) return 's1.' + d.src;
@@ -606,8 +611,8 @@ async function parseCode(raw) {
   const bad = new Error('That code or link does not look right. Ask your friend to share it again.');
   try {
     if (c.startsWith('s1.')) {
-      const s = STARTER_DECKS.find(x => x.id === c.slice(3)); if (!s) throw bad;
-      return { name: STARTER_PREFIX + s.name, words: s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })) };
+      const s = allStarters().find(x => x.id === c.slice(3)); if (!s) throw bad;
+      return { name: s.prefix + s.name, words: s.words.map(([zh, py, en, ex]) => ({ id: uid(), zh, py, en, ex })) };
     }
     let bytes;
     if (c.startsWith('c1.')) { if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open that link. Try Chrome, Edge, Safari or Firefox.'); bytes = await gzip(b64u.dec(c.slice(3)), 'd'); }
