@@ -134,7 +134,7 @@ const READINGS = [
    [
     [
      "我家有五個人：爸爸、媽媽、哥哥、妹妹和我。",
-     "Wǒ jiā yǒu wǔ gè rén: bàbà, māmā, gēgē, mèimèi hé wǒ.",
+     "Wǒ jiā yǒu wǔ gè rén: bàba, māma, gēge, mèimei hé wǒ.",
      "There are five people in my family: Dad, Mom, older brother, younger sister and me."
     ],
     [
@@ -146,19 +146,19 @@ const READINGS = [
    [
     [
      "爸爸是老師，他每天都很忙。",
-     "Bàbà shì lǎoshī, tā měitiān dōu hěn máng.",
+     "Bàba shì lǎoshī, tā měitiān dōu hěn máng.",
      "My dad is a teacher and he is busy every day."
     ],
     [
      "媽媽在公司工作，她很會做菜。",
-     "Māmā zài gōngsī gōngzuò, tā hěn huì zuòcài.",
+     "Māma zài gōngsī gōngzuò, tā hěn huì zuòcài.",
      "My mom works at a company and she cooks very well."
     ]
    ],
    [
     [
      "哥哥今年二十歲，他是大學生。",
-     "Gēgē jīnnián èrshí suì, tā shì dàxuéshēng.",
+     "Gēge jīnnián èrshí suì, tā shì dàxuéshēng.",
      "My brother is twenty this year and is a university student."
     ],
     [
@@ -168,7 +168,7 @@ const READINGS = [
     ],
     [
      "妹妹十二歲，她很可愛。",
-     "Mèimèi shíèr suì, tā hěn kěài.",
+     "Mèimei shíèr suì, tā hěn kěài.",
      "My sister is twelve and very cute."
     ]
    ],
@@ -297,7 +297,7 @@ const READINGS = [
     ],
     [
      "我說：「謝謝你！」",
-     "Wǒ shuō: “Xièxiè nǐ!”",
+     "Wǒ shuō: “Xièxienǐ!”",
      "I say: “Thank you!”"
     ]
    ]
@@ -358,7 +358,7 @@ const READINGS = [
    [
     [
      "這個週末我要去臺北玩。",
-     "Zhè gè zhōumò wǒ yào qù Táiběi wán.",
+     "Zhègè zhōumò wǒ yào qù Táiběi wán.",
      "This weekend I am going to Taipei for fun."
     ],
     [
@@ -397,7 +397,7 @@ const READINGS = [
     ],
     [
      "下午我們去買東西。我想買一個禮物給媽媽。",
-     "Xiàwǔ wǒmen qù mǎidōngxī. Wǒ xiǎng mǎi yí gè lǐwù gěi māmā.",
+     "Xiàwǔ wǒmen qù mǎidōngxī. Wǒ xiǎng mǎi yí gè lǐwù gěi māma.",
      "In the afternoon we go shopping. I want to buy a gift for my mom."
     ]
    ],
@@ -485,7 +485,7 @@ const READINGS = [
     ],
     [
      "我想出去走走。",
-     "Wǒ xiǎng chūqù zǒuzǒu.",
+     "Wǒ xiǎng chūqù zǒuzou.",
      "I want to go out for a walk."
     ]
    ],
@@ -509,7 +509,7 @@ const READINGS = [
     ],
     [
      "出門的時候，你要帶雨傘，還要穿外套。",
-     "Chūmén de shíhòu, nǐ yào dài yǔ sǎn, hái yào chuān wàitào.",
+     "Chūmén de shíhòu, nǐ yào dài yǔsǎn, hái yào chuān wàitào.",
      "When you go out, bring an umbrella and wear a jacket."
     ]
    ],
@@ -583,7 +583,7 @@ const READINGS = [
    [
     [
      "我每天都聽音樂、看書、說華語。",
-     "Wǒ měitiān dōu tīng yīnlè, kànshū, shuō huáyǔ.",
+     "Wǒ měitiān dōu tīng yīnyuè, kànshū, shuō huáyǔ.",
      "Every day I listen to music, read, and speak Chinese."
     ],
     [
@@ -607,7 +607,7 @@ const READINGS = [
    [
     [
      "老師說：「多說，多聽，你會越來越好。」",
-     "Lǎoshī shuō: “Duō shuō, duō tīng, nǐ huì yuè lái yuè hǎo.”",
+     "Lǎoshī shuō: “Duō shuō, duō tīng, nǐ huì yuèláiyuè hǎo.”",
      "The teacher says: “Speak more, listen more, and you will get better and better.”"
     ],
     [
@@ -685,7 +685,7 @@ const READINGS = [
    [
     [
      "我是臺灣人，可是我的爸爸是日本人。",
-     "Wǒ shì Táiwān rén, kěshì wǒ de bàbà shì Rìběn rén.",
+     "Wǒ shì Táiwān rén, kěshì wǒ de bàba shì Rìběn rén.",
      "I am Taiwanese, but my father is Japanese."
     ],
     [
@@ -697,7 +697,7 @@ const READINGS = [
    [
     [
      "我的興趣是看電影和聽音樂。",
-     "Wǒ de xìng qù shì kàn diànyǐng hé tīng yīnlè.",
+     "Wǒ de xìngqù shì kàn diànyǐng hé tīng yīnyuè.",
      "My hobbies are watching movies and listening to music."
     ],
     [
@@ -793,7 +793,7 @@ const READINGS = [
     ],
     [
      "我說：「不用，謝謝。我有自己的袋子。」",
-     "Wǒ shuō: “Búyòng, xièxiè. Wǒ yǒu zìjǐ de dàizi.”",
+     "Wǒ shuō: “Búyòng, xièxie. Wǒ yǒu zìjǐ de dàizi.”",
      "I say: “No need, thank you. I have my own bag.”"
     ]
    ],
@@ -805,7 +805,7 @@ const READINGS = [
     ],
     [
      "店員說：「謝謝光臨，再見！」",
-     "Diànyuán shuō: “Xièxiè guāng lín, zàijiàn!”",
+     "Diànyuán shuō: “Xièxie guāng lín, zàijiàn!”",
      "The clerk says: “Thank you for coming, goodbye!”"
     ]
    ]
@@ -896,7 +896,7 @@ const READINGS = [
     ],
     [
      "我覺得有這樣的朋友真好。",
-     "Wǒ juéde yǒu zhè yàng de péngyǒu zhēn hǎo.",
+     "Wǒ juéde yǒu zhèyàng de péngyǒu zhēn hǎo.",
      "I think it is wonderful to have a friend like this."
     ]
    ]
@@ -963,7 +963,7 @@ const READINGS = [
     ],
     [
      "媽媽幫我做了一個很大的蛋糕。",
-     "Māmā bāng wǒ zuò le yí gè hěn dà de dàngāo.",
+     "Māma bāng wǒ zuò le yí gè hěn dà de dàngāo.",
      "Mom is making me a very big cake."
     ]
    ],
@@ -982,7 +982,7 @@ const READINGS = [
    [
     [
      "朋友們送我很多禮物，有書、有花，還有一個杯子。",
-     "Péngyǒumen sòng wǒ hěnduō lǐwù, yǒu shū, yǒu huā, hái yǒu yí gè bēizi.",
+     "Péngyǒumen sòng wǒ hěnduō lǐwù, yǒu shū, yǒu huā, háiyǒu yí gè bēizi.",
      "My friends give me many gifts: a book, flowers and a cup."
     ],
     [
@@ -1037,7 +1037,7 @@ const READINGS = [
    [
     [
      "臺灣的夜市很有名，晚上人特別多。",
-     "Táiwān de yèshì hěn yǒu míng, wǎnshàng rén tè bié duō.",
+     "Táiwān de yèshì hěn yǒumíng, wǎnshàng rén tèbié duō.",
      "Night markets in Taiwan are famous and very crowded in the evening."
     ],
     [
@@ -1133,7 +1133,7 @@ const READINGS = [
     ],
     [
      "我家在淡水，公司在市政府。",
-     "Wǒ jiā zài Dànshuǐ, gōngsī zài shì zhèng fǔ.",
+     "Wǒ jiā zài Dànshuǐ, gōngsī zài shì zhèngfǔ.",
      "My home is in Tamsui and my company is in City Hall."
     ]
    ],
@@ -1157,14 +1157,14 @@ const READINGS = [
     ],
     [
      "捷運上不可以吃東西，也不可以大聲說話。",
-     "Jiéyùn shàng bùkěyǐ chīdōngxī, yě bùkěyǐ dà shēng shuō huà.",
+     "Jiéyùn shàng bùkěyǐ chīdōngxī, yě bùkěyǐ dà shēng shuōhuà.",
      "You may not eat on the MRT, and you may not talk loudly."
     ]
    ],
    [
     [
      "坐四十分鐘以後，我在市政府站下車。",
-     "Zuò sìshí fēnzhōng yǐhòu, wǒ zài shì zhèng fǔ zhàn xiàchē.",
+     "Zuò sìshí fēnzhōng yǐhòu, wǒ zài shì zhèngfǔ zhàn xiàchē.",
      "After forty minutes I get off at City Hall station."
     ],
     [
@@ -1242,7 +1242,7 @@ const READINGS = [
    [
     [
      "媽媽說：「你要去看醫生。」",
-     "Māmā shuō: “Nǐ yào qù kànyīshēng.”",
+     "Māma shuō: “Nǐ yào qù kànyīshēng.”",
      "Mom says: “You need to see a doctor.”"
     ],
     [
@@ -1338,7 +1338,7 @@ const READINGS = [
     ],
     [
      "桌子上有一台電腦，還有一盞燈。",
-     "Zhuōzi shàng yǒu yì tái diànnǎo, hái yǒu yì zhǎn dēng.",
+     "Zhuōzi shàng yǒu yì tái diànnǎo, háiyǒu yì zhǎn dēng.",
      "On the desk there is a computer and a lamp."
     ]
    ],
@@ -1357,12 +1357,12 @@ const READINGS = [
    [
     [
      "我每天晚上都在房間看書、聽音樂。",
-     "Wǒ měitiān wǎnshàng dōu zài fángjiān kànshū, tīng yīnlè.",
+     "Wǒ měitiān wǎnshàng dōu zài fángjiān kànshū, tīng yīnyuè.",
      "Every evening I read and listen to music in my room."
     ],
     [
      "這是我最放鬆的地方。",
-     "Zhè shì wǒ zuì fàng sōng de dìfāng.",
+     "Zhè shì wǒ zuì fàngsōng de dìfāng.",
      "It is the place where I relax the most."
     ]
    ]
@@ -1604,7 +1604,7 @@ const READINGS = [
     ],
     [
      "週末我和姊姊去百貨公司買衣服。",
-     "Zhōumò wǒ hé zǐzǐ qù bǎihuògōngsī mǎi yīfú.",
+     "Zhōumò wǒ hé jiějie qù bǎihuògōngsī mǎi yīfú.",
      "On the weekend my older sister and I go to the department store to buy clothes."
     ]
    ],
@@ -1702,7 +1702,7 @@ const READINGS = [
    [
     [
      "一天有六節課，我最喜歡第三節的音樂課。",
-     "Yìtiān yǒu liù jié kè, wǒ zuì xǐhuān dì sān jié de yīnlè kè.",
+     "Yìtiān yǒu liù jié kè, wǒ zuì xǐhuān dì sān jié de yīnyuè kè.",
      "There are six classes a day; my favorite is the third, music."
     ],
     [
@@ -1731,7 +1731,7 @@ const READINGS = [
     ],
     [
      "圖書館很安靜，很適合念書。",
-     "Túshūguǎn hěn ānjìng, hěn shì hé niànshū.",
+     "Túshūguǎn hěn ānjìng, hěn shìhé niànshū.",
      "The library is quiet and good for studying."
     ]
    ]
@@ -1833,7 +1833,7 @@ const READINGS = [
     ],
     [
      "自己做的飯特別好吃，我以後要常常做。",
-     "Zìjǐ zuò de fàn tè bié hǎochī, wǒ yǐhòu yào chángcháng zuò.",
+     "Zìjǐ zuò de fàn tèbié hǎochī, wǒ yǐhòu yào chángcháng zuò.",
      "Food you make yourself tastes especially good; I will cook often from now on."
     ]
    ]
@@ -1888,7 +1888,7 @@ const READINGS = [
     ],
     [
      "我們打算坐火車去，因為風景很美。",
-     "Wǒmen dǎ suàn zuò huǒchē qù, yīnwèi fēngjǐng hěn měi.",
+     "Wǒmen dǎsuàn zuò huǒchē qù, yīnwèi fēngjǐng hěn měi.",
      "We plan to go by train because the scenery is beautiful."
     ]
    ],
@@ -1912,7 +1912,7 @@ const READINGS = [
     ],
     [
      "第二天我們要去海邊看日出。",
-     "Dì èr tiān wǒmen yào qù hǎibiān kàn rìchū.",
+     "Dìèr tiān wǒmen yào qù hǎibiān kàn rìchū.",
      "On the second day we go to the sea to see the sunrise."
     ]
    ],
@@ -1991,14 +1991,14 @@ const READINGS = [
     ],
     [
      "桌上有魚、雞、餃子，大家說魚代表「年年有餘」。",
-     "Zhuō shàng yǒu yú, jī, jiǎo zi, dàjiā shuō yú dài biǎo “niánnián yǒu yú”.",
+     "Zhuō shàng yǒu yú, jī, jiǎozi, dàjiā shuō yú dài biǎo “niánnián yǒu yú”.",
      "On the table there are fish, chicken and dumplings; fish means “a surplus every year”."
     ]
    ],
    [
     [
      "吃完飯，爸爸媽媽會給小孩子紅包。",
-     "Chī wán fàn, bàbà māmā huì gěi xiǎohái zi hóngbāo.",
+     "Chī wán fàn, bàba māma huì gěi xiǎohái zi hóngbāo.",
      "After dinner, parents give the children red envelopes."
     ],
     [
