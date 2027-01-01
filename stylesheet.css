@@ -188,3 +188,5 @@ textarea[readonly]{font-size:13px;word-break:break-all}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
 .deck{transition:transform .12s,box-shadow .12s}.deck:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
 @media (prefers-reduced-motion:reduce){.deck{transition:none}.deck:hover{transform:none}}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.vl{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+@media (max-width:560px){.vgrid{grid-template-columns:1fr}}

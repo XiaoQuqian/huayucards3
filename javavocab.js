@@ -333,7 +333,7 @@ function vQuiz(el){
   <p class="msg err" id="warn" style="margin-top:10px">${z.warn?left+' question'+(left>1?'s are':' is')+' not answered. Press Finish again to submit anyway.':''}</p>
   <p class="note">Keys: A to D choose an answer, arrow keys move between questions.</p>`;
   $('quit').onclick=leaveQuiz;
-  if($('play')){$('play').onclick=()=>speak(q.audio);setTimeout(()=>speak(q.audio),250)}
+  if($('play')){$('play').onclick=()=>speak(q.audio,turnGender(z.i));setTimeout(()=>speak(q.audio,turnGender(z.i)),250)}
   el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{q.ans=+b.dataset.k;z.warn=false;render()});
   el.querySelectorAll('.dot').forEach(b=>b.onclick=()=>{z.i=+b.dataset.j;z.warn=false;render()});
   $('pv').onclick=()=>{z.i--;render()};
@@ -365,7 +365,7 @@ function vQuizRes(el){
     const what=q.audio?`<button class="sm" data-p="${i}">▶ Play</button> ${q.type==='L2'?'<span class="z">'+esc(q.audio)+'</span>':''}`:q.blank?`<span class="z">${esc(q.blank.s)}</span>`:q.sent?`<span class="z">${esc(q.sent)}</span>`:`<span class="z">${esc(q.word)}</span>`;
     return `<div class="rv ${ok(q)?'ok':'no'}"><div class="tg">${i+1}. ${q.sec} · ${ok(q)?'Correct':'Wrong'}</div><div>${what}</div>
      <div>Correct answer: <b>${esc(c.t)}</b>${ok(q)?'':` · Your answer: ${u?esc(u.t):'none'}`}</div></div>`}).join('')}`;
-  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>speak(z.qs[+b.dataset.p].audio));
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>speak(z.qs[+b.dataset.p].audio,turnGender(+b.dataset.p)));
   if($('sm'))$('sm').onclick=()=>{app.quiz=null;app.view='deck';startStudy(missed)};
   $('again').onclick=()=>{app.quiz=null;go('quizsetup')};
   $('fin').onclick=()=>{app.quiz=null;if(mix)go('decks');else go('deck',{filter:missed.length?'learn':'all'})};
@@ -539,40 +539,60 @@ function vScore(v) {
   if (/google|microsoft|apple/.test(s)) n += 5;
   return n;
 }
-function pickVoice() {
-  const vs = zhVoices();
-  if (vpref.uri) { const f = vs.find(v => v.voiceURI === vpref.uri); if (f) return f; }
-  return vs.slice().sort((a, b) => vScore(b) - vScore(a))[0] || null;
+function vGender(v) {
+  const s = (v.name + ' ' + v.voiceURI).toLowerCase();
+  if (/hsiaochen|hsiaoyu|hanhan|yating|meijia|mei-jia|sin-?ji|ting-?ting|xiaoxiao|xiaoyi|huihui|yaoyao|xiaochen|xiaoni|female|woman|google.*(國語|普通話|mandarin|taiwan)/.test(s)) return 'f';
+  if (/yunjhe|zhiwei|kangkang|yunxi|yunyang|yunjian|danny|\bmale\b|\bman\b|男/.test(s)) return 'm';
+  return '';
 }
-function mkUtter(text) {
-  const u = new SpeechSynthesisUtterance(text), v = pickVoice();
+function pickVoice(g) {                       // g = 'f' (woman), 'm' (man) or nothing (best overall)
+  const vs = zhVoices(), best = list => list.slice().sort((a, b) => vScore(b) - vScore(a))[0] || null;
+  if (g) {
+    const f = vs.find(v => v.voiceURI === vpref[g]); if (f) return f;
+    const mine = vs.filter(v => vGender(v) === g); if (mine.length) return best(mine);
+    return null;
+  }
+  if (vpref.uri) { const f = vs.find(v => v.voiceURI === vpref.uri); if (f) return f; }
+  return best(vs);
+}
+const hasBoth = () => !!pickVoice('f') && !!pickVoice('m');
+function mkUtter(text, g) {
+  const u = new SpeechSynthesisUtterance(text), v = (g && pickVoice(g)) || pickVoice();
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
   u.rate = vpref.rate || 0.8; return u;
 }
-function speak(text) { try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(text)); } catch (e) {} }
-function speakList(list, onend) {
+const turnGender = i => (vpref.mix !== false && hasBoth()) ? (i % 2 ? 'm' : 'f') : undefined;   // woman, man, woman, man ... like a listening test
+function speak(text, g) { try { speechSynthesis.cancel(); speechSynthesis.speak(mkUtter(text, g)); } catch (e) {} }
+function speakList(list, onend, alt) {
   try {
     speechSynthesis.cancel();
-    list.forEach((t, i) => { const u = mkUtter(t); if (i === list.length - 1 && onend) { u.onend = onend; u.onerror = onend; } speechSynthesis.speak(u); });
+    list.forEach((t, i) => { const u = mkUtter(t, alt ? turnGender(i) : undefined); if (i === list.length - 1 && onend) { u.onend = onend; u.onerror = onend; } speechSynthesis.speak(u); });
   } catch (e) { if (onend) onend(); }
 }
 function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
 function fillVoice() {
   const el = $('voicepanel'); if (!el) return;
-  const vs = zhVoices().sort((a, b) => vScore(b) - vScore(a)), cur = pickVoice();
+  const vs = zhVoices().sort((a, b) => vScore(b) - vScore(a));
   const rates = [['Slow', 0.6], ['Normal', 0.8], ['Fast', 1]];
-  el.innerHTML = `<h3>Chinese voice</h3>
-  ${vs.length ? `<p>Using: <b>${esc(cur ? cur.name + ' (' + cur.lang + ')' : '')}</b>. Pick a different voice if this one sounds wrong. Taiwan Mandarin (zh-TW) is best.</p>
-    <div class="row"><select id="vsel" class="sel"><option value="">Automatic (best Taiwan voice)</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${vpref.uri === v.voiceURI ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('')}</select>
-    <div class="seg">${rates.map(([l, r]) => `<button data-r="${r}" aria-pressed="${Math.abs((vpref.rate || .8) - r) < .01}">${l}</button>`).join('')}</div>
-    <button class="sm" id="vtest">▶ Test voice</button></div>`
+  const sel = (id, g, label) => { const cur = pickVoice(g); return `<label class="vl">${label}<select id="${id}" class="sel"><option value="">Automatic${cur ? ' (' + esc(cur.name) + ')' : ' (none found)'}</option>${vs.map(v => `<option value="${esc(v.voiceURI)}" ${vpref[g] === v.voiceURI ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${vGender(v) === 'f' ? ' · woman' : vGender(v) === 'm' ? ' · man' : ''}</option>`).join('')}</select></label>`; };
+  el.innerHTML = `<h3>Chinese voices</h3>
+  ${vs.length ? `<p>Pick a woman and a man voice. Taiwan Mandarin (zh-TW) is best. The listening quiz and the reading “Listen” buttons can alternate between the two, like the TOCFL listening test.</p>
+    <div class="vgrid">${sel('vf', 'f', '👩 Woman voice')}${sel('vm', 'm', '👨 Man voice')}</div>
+    ${hasBoth() ? '' : '<p class="note">This device has no separate man (or woman) Chinese voice, so both will sound the same. On a computer, Microsoft Edge has Taiwan Mandarin voices for both (for example HsiaoChen and YunJhe).</p>'}
+    <label class="vl" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="vmix" ${vpref.mix !== false ? 'checked' : ''}> Alternate woman and man voices</label>
+    <div class="row"><div class="seg">${rates.map(([l, r]) => `<button data-r="${r}" aria-pressed="${Math.abs((vpref.rate || .8) - r) < .01}">${l}</button>`).join('')}</div>
+    <button class="sm" id="vtf">▶ Woman</button><button class="sm" id="vtm">▶ Man</button></div>`
   : `<p class="msg err">No Chinese voice was found on this device, so the sound may be wrong or silent.</p>
-    <p>How to get one: <b>Android</b>: Settings › Text-to-speech › Google › install Chinese (Taiwan). <b>iPhone/iPad</b>: Settings › Accessibility › Spoken Content › Voices › Chinese › Taiwan. <b>Windows</b>: Settings › Time &amp; language › Speech › add Chinese (Traditional, Taiwan). <b>Easiest on a computer:</b> open this page in Microsoft Edge, which has natural Taiwan Mandarin voices. Then reload.</p>
-    <button class="sm" id="vtest">▶ Test voice</button>`}
-  <p class="note">The voice comes from your device, so quality depends on it. A single character with several readings can sound wrong, so sentences and words are the most reliable.</p>`;
-  if ($('vsel')) $('vsel').onchange = e => { vpref.uri = e.target.value; savePref(); fillVoice(); speak('你好，我是學生。'); };
+    <p>How to get one: <b>Android</b>: Settings › Text-to-speech › Google › install Chinese (Taiwan). <b>iPhone/iPad</b>: Settings › Accessibility › Spoken Content › Voices › Chinese › Taiwan. <b>Windows</b>: Settings › Time &amp; language › Speech › add Chinese (Traditional, Taiwan). <b>Easiest on a computer:</b> open this page in Microsoft Edge, which has natural Taiwan Mandarin voices for a woman and a man. Then reload.</p>
+    <button class="sm" id="vtf">▶ Test voice</button>`}
+  <p class="note">These voices are made by your device or browser. They are computer voices, not recordings of real people, so quality depends on your device. A single character with several readings can sound wrong, so words and sentences are the most reliable.</p>`;
+  const T = '你好，我是學生。很高興認識你。';
+  if ($('vf')) $('vf').onchange = e => { vpref.f = e.target.value; savePref(); fillVoice(); speak(T, 'f'); };
+  if ($('vm')) $('vm').onchange = e => { vpref.m = e.target.value; savePref(); fillVoice(); speak(T, 'm'); };
+  if ($('vmix')) $('vmix').onchange = e => { vpref.mix = e.target.checked; savePref(); };
   el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { vpref.rate = +b.dataset.r; savePref(); fillVoice(); });
-  $('vtest').onclick = () => speak('你好，我是學生。很高興認識你。');
+  if ($('vtf')) $('vtf').onclick = () => speak(T, 'f');
+  if ($('vtm')) $('vtm').onclick = () => speak(T, 'm');
 }
 try { speechSynthesis.addEventListener('voiceschanged', fillVoice); } catch (e) {}
 
@@ -756,7 +776,7 @@ function vReadAdd(el) {
 }
 function vRead(el) {
   const r = app.rid === '__deck' ? app.genR : allReadings().find(x => x.id === app.rid); if (!r) return go('reading');
-  const T = app.trans, zhP = r.paras.map(p => p.map(s => s[0]).join(''));
+  const T = app.trans, zhP = r.paras.map(p => p.map(s => s[0])), zhAll = zhP.flat();
   const body = r.paras.map((p, i) => `<div class="rpara"><div class="rhead"><button class="sm" data-pl="${i}" aria-label="Listen to paragraph ${i + 1}">🔊 Listen</button></div>` +
     (T ? p.map(s => `<div class="rsent"><div class="rzh sn" data-t="${esc(s[0])}">${esc(s[0])}</div>${s[1] ? `<div class="rpy">${esc(s[1])}</div>` : ''}${s[2] ? `<div class="ren">${esc(s[2])}</div>` : ''}</div>`).join('')
        : `<p class="rzh">${p.map(s => `<span class="sn" data-t="${esc(s[0])}">${esc(s[0])}</span>`).join('')}</p>`) + `</div>`).join('');
@@ -778,9 +798,9 @@ function vRead(el) {
   if ($('rbk')) $('rbk').onclick = backDeck;
   if ($('rnew')) $('rnew').onclick = () => { stopSpeak(); app.genR = genDeckReading(deckOf(app.readFrom)) || app.genR; app.answers = {}; render(); window.scrollTo(0, 0); };
   $('rtr').onclick = () => { app.trans = !app.trans; render(); };
-  $('rall').onclick = () => speakList(zhP);
+  $('rall').onclick = () => speakList(zhAll, null, true);
   $('rstop').onclick = stopSpeak;
-  el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => speak(zhP[+b.dataset.pl]));
+  el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => speakList(zhP[+b.dataset.pl], null, true));
   el.querySelectorAll('.sn').forEach(s => s.onclick = () => speak(s.dataset.t));
   el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { app.answers[+b.dataset.q] = +b.dataset.o; bump(); const done = Object.keys(app.answers).length === nq && r.qs.every((q, i) => app.answers[i] === q[3]); const y = window.scrollY; render(); window.scrollTo(0, y); if (done) confetti(); });
   if ($('rretry')) $('rretry').onclick = () => { app.answers = {}; render(); $('rquiz').scrollIntoView(); };
